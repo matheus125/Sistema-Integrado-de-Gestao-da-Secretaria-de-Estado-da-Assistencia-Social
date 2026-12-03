@@ -13,6 +13,7 @@ class ItAutomationRuleController extends Controller
     public function index(Request $request): JsonResponse
     {
         abort_if($request->user()->cannot('informatica.visualizar'), 403);
+
         return response()->json(['data' => ItAutomationRule::query()->orderBy('name')->get()]);
     }
 
@@ -21,6 +22,7 @@ class ItAutomationRuleController extends Controller
         abort_if($request->user()->cannot('informatica.editar'), 403);
         $data = $request->validate($this->rules());
         $data['created_by'] = $request->user()->id;
+
         return response()->json(ItAutomationRule::create($data), 201);
     }
 
@@ -28,6 +30,7 @@ class ItAutomationRuleController extends Controller
     {
         abort_if($request->user()->cannot('informatica.editar'), 403);
         $automationRule->update($request->validate($this->rules(true)));
+
         return response()->json($automationRule->fresh());
     }
 

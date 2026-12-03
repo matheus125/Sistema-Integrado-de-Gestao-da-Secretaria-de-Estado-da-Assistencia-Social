@@ -1,6 +1,6 @@
 # Status das correções da auditoria
 
-Última atualização: 23/11/2026.
+Última atualização: 01/12/2026.
 
 | ID | Problema | Status | Arquivos/testes | Evidência e observações |
 |---|---|---|---|---|
@@ -30,13 +30,13 @@
 | FIX-024 | Limites de paginação | VALIDADA | middleware global, configuração, 16 listagens e `28-limite-global-paginacao.md` | 5 cenários/79 asserções direcionados; extremos recebem 422, limite/default preservados; regressão com 177 testes/1.142 asserções, 37 testes frontend e build SPA. |
 | FIX-025 | Refatorações estruturais | VALIDADA | `ReportBuilder`, `ItKanbanBoard`, testes estruturais e `29-refatoracao-estrutural.md` | Controller de relatórios reduzido de 591 para 123 linhas e Kanban extraído da página; 3 testes estruturais, regressão com 177 testes/1.142 asserções, 40 testes frontend e build SPA aprovados. |
 | FIX-026 | Vitest | VALIDADA | configuração, 4 suítes unitárias e `30-vitest-componentes.md` | Formulários, login, store e serviço API cobertos por 13 testes Vitest; 40 testes Node, 177 testes/1.142 asserções Laravel, audit npm sem vulnerabilidades e build SPA aprovados. |
-| FIX-027 | Playwright | PENDENTE | — | Não iniciada. |
-| FIX-028 | Testes negativos/IDOR | PENDENTE | — | Não iniciada. |
-| FIX-029 | Cobertura permanente do webhook | PENDENTE | — | Reutilizar a suíte criada na FIX-001. |
-| FIX-030 | CI/CD | PENDENTE | — | Não iniciada. |
-| FIX-031 | Nginx e headers | PENDENTE | — | Não iniciada. |
-| FIX-032 | Configuração segura de produção | PENDENTE | — | Não iniciada. |
-| FIX-033 | Monitoramento | PENDENTE | — | Não iniciada. |
+| FIX-027 | Playwright | VALIDADA | configuração, SQLite/seed isolados, 5 E2E, workflow e `31-playwright-e2e.md` | Login, 9 rotas em 2 viewports, CRUD e 403/422 aprovados; 40 Node + 13 Vitest, 177 testes/1.142 asserções Laravel, audit npm em zero e build SPA aprovados. |
+| FIX-028 | Testes negativos/IDOR | VALIDADA | `IdorProtectionTest`, correções de conhecimento/patrimônio e `32-testes-negativos-idor.md` | 7 cenários/59 asserções e 27 requisições negativas cobrem anexos, chamados, patrimônio, auditoria, relatórios e histórico; regressão com 184 testes/1.201 asserções, 40 Node, 13 Vitest, 5 E2E e build SPA aprovados. |
+| FIX-029 | Cobertura permanente do webhook | VALIDADA | `WhatsappWebhookSecurityTest`, validação de ID do provedor e `33-cobertura-webhook-assinado.md` | 21 testes/78 asserções cobrem assinatura, falha segura, formatos malformados, integração desabilitada e replay de mensagens/status; regressão com 194 testes/1.241 asserções, 40 Node, 13 Vitest, 5 E2E e build SPA aprovados. |
+| FIX-030 | CI/CD | VALIDADA COM BLOQUEIO | workflow `ci.yml`, Larastan/PHPStan, ESLint, teste estrutural e `34-pipeline-ci-cd.md` | 5 jobs cobrem lint, análise, 27 migrations isoladas, 194 testes/1.241 asserções, 42 Node, 13 Vitest, build e 5 E2E. npm audit passou; Composer audit bloqueia corretamente por 5 advisories atuais. |
+| FIX-031 | Nginx e headers | VALIDADA LOCALMENTE | template Nginx, teste estrutural e `35-nginx-headers.md` | TLS 1.2/1.3, CSP, HSTS, frame-ancestors e limites por rota cobertos por 5 testes; `nginx -t`, 194 testes/1.241 asserções, 47 Node, 13 Vitest, 5 E2E e build aprovados. Host HTTPS final ainda não existe para validação externa. |
+| FIX-032 | Configuração segura de produção | VALIDADA EM AMBIENTE ISOLADO | `ProductionReadiness`, templates, 5 testes e `36-configuracao-segura-producao.md` | 33/33 controles aprovados em MySQL 8.4.11 descartável com usuário somente CRUD; regressão com 199 testes/1.313 asserções, 47 Node, 13 Vitest, build e 5 E2E. |
+| FIX-033 | Monitoramento | VALIDADA LOCALMENTE | comando/serviço, heartbeat, contador de erros, systemd, 5 testes e `37-monitoramento-alertas.md` | Dez checks cobrem uptime, banco, jobs, filas, scheduler, erros, disco, memória e carga; 204 testes/1.350 asserções, 47 Node, 13 Vitest, build e 5 E2E aprovados. Ativação no host e sonda externa pendentes. |
 | FIX-034 | Backups/RPO/RTO | PENDENTE | — | Não iniciada. |
 
 ## Histórico
@@ -120,3 +120,24 @@
 | 23/11/2026 | FIX-026 | PENDENTE → EM EXECUÇÃO | Confirmada a ausência de executor unitário Vue; os 40 testes Node não montavam componentes nem isolavam store e serviço API. |
 | 23/11/2026 | FIX-026 | EM EXECUÇÃO → CORRIGIDA | Vitest/JSDOM, scripts e 13 cenários foram adicionados para componentes de formulário, login, autenticação e contratos HTTP simulados. |
 | 23/11/2026 | FIX-026 | CORRIGIDA → VALIDADA | 13 testes Vitest e 40 testes Node aprovados; regressão Laravel com 177 testes/1.142 asserções, audit npm em zero e build SPA aprovados. |
+| 23/11/2026 | FIX-027 | PENDENTE → EM EXECUÇÃO | Roteiros Chrome dependiam de módulo externo, credenciais e servidores manuais; não havia configuração, suíte ou workflow Playwright no projeto. |
+| 23/11/2026 | FIX-027 | EM EXECUÇÃO → CORRIGIDA | Playwright, servidores automáticos, seeder protegido, SQLite descartável, cinco cenários e workflow E2E foram incorporados ao repositório. |
+| 23/11/2026 | FIX-027 | CORRIGIDA → VALIDADA | Login, 18 combinações rota/viewport, CRUD e 403/422 passaram; 40 Node + 13 Vitest, 177 testes/1.142 asserções Laravel, audit npm e build aprovados, sem SQLite residual. |
+| 30/11/2026 | FIX-028 | PENDENTE → EM EXECUÇÃO | Rotas, middleware, Policy, controllers e escopos foram revisados; testes reproduziram geração de conhecimento por chamado externo e vínculo de patrimônio de outro setor. |
+| 30/11/2026 | FIX-028 | EM EXECUÇÃO → CORRIGIDA | A geração de conhecimento passou a exigir visualização do chamado e a seleção de patrimônio passou a respeitar o setor para perfis sem acesso global. |
+| 30/11/2026 | FIX-028 | CORRIGIDA → VALIDADA | 7 testes/59 asserções e 27 requisições negativas aprovados; regressão com 184 testes/1.201 asserções, 40 Node, 13 Vitest, 5 E2E, audit npm e build SPA aprovados. |
+| 30/11/2026 | FIX-029 | PENDENTE → EM EXECUÇÃO | A suíte da FIX-001 e o fluxo completo foram revisados; teste reproduziu aceitação de mensagem assinada sem ID do provedor, impossível de deduplicar com segurança. |
+| 30/11/2026 | FIX-029 | EM EXECUÇÃO → CORRIGIDA | Mensagens sem ID textual válido passaram a ser ignoradas antes do serviço; cenários de assinatura malformada, integração desabilitada e replay foram ampliados. |
+| 30/11/2026 | FIX-029 | CORRIGIDA → VALIDADA | 21 testes/78 asserções do webhook e 39 testes/160 asserções direcionados aprovados; regressão com 194 testes/1.241 asserções, 40 Node, 13 Vitest, 5 E2E, audit npm e build SPA aprovados. |
+| 30/11/2026 | FIX-030 | PENDENTE → EM EXECUÇÃO | O workflow existente executava somente Playwright; não havia análise estática, lint JS, suíte Laravel, migrations, audits ou build no mesmo quality gate. |
+| 30/11/2026 | FIX-030 | EM EXECUÇÃO → CORRIGIDA | Pipeline consolidada em cinco jobs, Larastan/PHPStan e ESLint incorporados, 47 arquivos PHP normalizados e teste estrutural adicionado sem deploy externo. |
+| 30/11/2026 | FIX-030 | CORRIGIDA → VALIDADA COM BLOQUEIO | Gates funcionais aprovados: 194 testes/1.241 asserções, 42 Node, 13 Vitest, 27 migrations, build e 5 E2E. O Composer audit bloqueia a liberação por 5 advisories reais. |
+| 30/11/2026 | FIX-031 | PENDENTE → EM EXECUÇÃO | Template possuía HTTPS e dois headers, mas não declarava TLS, CSP, HSTS ou proteção contra frames; 55 MiB eram aceitos globalmente. |
+| 30/11/2026 | FIX-031 | EM EXECUÇÃO → CORRIGIDA | TLS 1.2/1.3, headers com `always`, CSP de fonte única e limites 1/55 MiB por rota foram incorporados sem alterar a aplicação. |
+| 30/11/2026 | FIX-031 | CORRIGIDA → VALIDADA LOCALMENTE | Cinco testes, ESLint, 194 testes/1.241 asserções, 47 Node, 13 Vitest, build, 5 E2E e `nginx -t` oficial aprovados; validação do host final permanece pendente. |
+| 01/12/2026 | FIX-032 | PENDENTE → EM EXECUÇÃO | Readiness aceitava chave apenas preenchida, usuário não root/dev, senha vazia, CORS local, sessão não criptografada e segredos incompletos. |
+| 01/12/2026 | FIX-032 | EM EXECUÇÃO → CORRIGIDA | 33 controles, CORS por ambiente, template seguro e usuários MySQL separados para runtime/migrations foram implementados sem credenciais reais. |
+| 01/12/2026 | FIX-032 | CORRIGIDA → VALIDADA EM AMBIENTE ISOLADO | 12 testes/103 asserções, 199 testes/1.313 asserções na regressão e production-check 33/33 passaram em MySQL 8.4.11 descartável; contêiner removido. |
+| 01/12/2026 | FIX-033 | PENDENTE → EM EXECUÇÃO | Confirmados apenas `/up` e unidades de fila/scheduler, sem heartbeat, limites, capacidade consolidada, alerta ou inspeção periódica. |
+| 01/12/2026 | FIX-033 | EM EXECUÇÃO → CORRIGIDA | Monitor com dez checks, contador seguro de erros, heartbeat, JSON/código de saída, alerta opcional com cooldown e timer systemd foi implementado sem destinos reais. |
+| 01/12/2026 | FIX-033 | CORRIGIDA → VALIDADA LOCALMENTE | 5 testes/37 asserções dirigidos e regressão com 204 testes/1.350 asserções, 47 Node, 13 Vitest, build e 5 E2E aprovados; ativação externa pendente. |

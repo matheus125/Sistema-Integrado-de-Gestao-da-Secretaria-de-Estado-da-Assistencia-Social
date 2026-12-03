@@ -55,7 +55,7 @@ test('inputs preservam valores ISO enviados para a API', async () => {
   ].map(file => readFile(new URL(file, import.meta.url), 'utf8')))
   const source = files.join('\n')
 
-  assert.match(source, /v-model="[^\"]+"[^>]+type="date"/)
+  assert.match(source, /v-model="[^"]+"[^>]+type="date"/)
   assert.match(source, /v-model="assetMovementForm\.moved_at"[^>]+type="datetime-local"/)
-  assert.doesNotMatch(source, /v-model="[^\"]+"[^>]+mask="##\/##\/####"/)
+  assert.doesNotMatch(source, /v-model="[^"]+"[^>]+mask="##\/##\/####"/)
 })

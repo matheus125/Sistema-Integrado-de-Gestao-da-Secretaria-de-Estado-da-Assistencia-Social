@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\It;
 
 use App\Http\Controllers\Controller;
 use App\Models\ItChecklistTemplate;
+use App\Models\ItTicket;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -13,6 +14,7 @@ class ItChecklistTemplateController extends Controller
     public function index(Request $request): JsonResponse
     {
         abort_if($request->user()->cannot('informatica.visualizar'), 403);
+
         return response()->json(['data' => ItChecklistTemplate::with(['category:id,name', 'items'])->where('active', true)->orderBy('name')->get()]);
     }
 
@@ -21,7 +23,7 @@ class ItChecklistTemplateController extends Controller
         abort_if($request->user()->cannot('informatica.editar'), 403);
         $data = $request->validate([
             'category_id' => ['nullable', 'integer', 'exists:it_ticket_categories,id'],
-            'type' => ['nullable', Rule::in(array_keys(\App\Models\ItTicket::TYPES))],
+            'type' => ['nullable', Rule::in(array_keys(ItTicket::TYPES))],
             'name' => ['required', 'string', 'max:160'],
             'active' => ['nullable', 'boolean'],
             'items' => ['required', 'array', 'min:1'],
@@ -31,6 +33,7 @@ class ItChecklistTemplateController extends Controller
         ]);
         $template = ItChecklistTemplate::create(collect($data)->except('items')->all());
         $template->items()->createMany($data['items']);
+
         return response()->json($template->load(['category:id,name', 'items']), 201);
     }
 
@@ -50,6 +53,7 @@ class ItChecklistTemplateController extends Controller
             $template->items()->delete();
             $template->items()->createMany($data['items']);
         }
+
         return response()->json($template->load(['category:id,name', 'items']));
     }
 }

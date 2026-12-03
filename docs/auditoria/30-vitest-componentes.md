@@ -78,4 +78,5 @@ possui migration e não modificou o banco MySQL real.
 
 A FIX-026 está **VALIDADA**. Formulários compartilhados, login, store de
 autenticação e serviço API possuem testes Vitest executáveis por um comando
-único, sem advisories npm. A FIX-027 não foi iniciada.
+único, sem advisories npm. A FIX-027 foi concluída posteriormente e está
+documentada em `31-playwright-e2e.md`.

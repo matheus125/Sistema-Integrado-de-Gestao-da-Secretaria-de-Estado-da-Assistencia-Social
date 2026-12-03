@@ -41,10 +41,12 @@ class CheckItNotifications extends Command
             foreach ($errors as $error) {
                 $this->error($error);
             }
+
             return self::FAILURE;
         }
 
         $this->info($this->option('production') ? 'Infraestrutura de produção pronta para o worker.' : 'Infraestrutura local detectada; use --production para validação estrita.');
+
         return self::SUCCESS;
     }
 }

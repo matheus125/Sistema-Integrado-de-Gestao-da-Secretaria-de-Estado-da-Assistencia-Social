@@ -118,7 +118,7 @@ class VehicleMaintenanceController extends Controller
             'vehicles_in_maintenance' => Vehicle::query()->where('status', 'manutencao')->count(),
             'completed_month' => VehicleMaintenance::query()
                 ->where('status', 'concluida')
-                ->whereBetween('completed_at', [now()->startOfMonth(), now()->endOfMonth()])
+                ->whereBetween('completed_at', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
                 ->count(),
         ]);
     }

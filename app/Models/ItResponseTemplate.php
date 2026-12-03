@@ -14,7 +14,18 @@ class ItResponseTemplate extends Model
         return ['active' => 'boolean'];
     }
 
-    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function supportTeam(): BelongsTo { return $this->belongsTo(ItSupportTeam::class); }
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function supportTeam(): BelongsTo
+    {
+        return $this->belongsTo(ItSupportTeam::class);
+    }
 }

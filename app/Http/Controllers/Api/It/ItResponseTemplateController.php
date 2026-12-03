@@ -24,6 +24,7 @@ class ItResponseTemplateController extends Controller
             })
             ->orderBy('name')
             ->get();
+
         return response()->json(['data' => $templates]);
     }
 
@@ -32,9 +33,14 @@ class ItResponseTemplateController extends Controller
         abort_if($request->user()->cannot('informatica.editar'), 403);
         $data = $request->validate($this->rules());
         $data['created_by'] = $request->user()->id;
-        if (($data['scope'] ?? 'global') === 'pessoal') $data['user_id'] = $request->user()->id;
-        if (($data['scope'] ?? 'global') !== 'equipe') $data['support_team_id'] = null;
+        if (($data['scope'] ?? 'global') === 'pessoal') {
+            $data['user_id'] = $request->user()->id;
+        }
+        if (($data['scope'] ?? 'global') !== 'equipe') {
+            $data['support_team_id'] = null;
+        }
         unset($data['scope']);
+
         return response()->json(ItResponseTemplate::create($data)->load('supportTeam:id,name'), 201);
     }
 
@@ -43,10 +49,15 @@ class ItResponseTemplateController extends Controller
         abort_if($request->user()->cannot('informatica.editar'), 403);
         abort_if($template->created_by !== $request->user()->id && $template->user_id !== null, 403);
         $data = $request->validate($this->rules(true));
-        if (($data['scope'] ?? null) === 'pessoal') $data['user_id'] = $request->user()->id;
-        if (array_key_exists('scope', $data) && $data['scope'] !== 'equipe') $data['support_team_id'] = null;
+        if (($data['scope'] ?? null) === 'pessoal') {
+            $data['user_id'] = $request->user()->id;
+        }
+        if (array_key_exists('scope', $data) && $data['scope'] !== 'equipe') {
+            $data['support_team_id'] = null;
+        }
         unset($data['scope']);
         $template->update($data);
+
         return response()->json($template->fresh()->load('supportTeam:id,name'));
     }
 

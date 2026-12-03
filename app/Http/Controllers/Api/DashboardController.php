@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ItTicket;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -86,7 +88,7 @@ class DashboardController extends Controller
         return response()->json($payload);
     }
 
-    private function departmentScope(string $table, ?int $departmentId): \Illuminate\Database\Query\Builder
+    private function departmentScope(string $table, ?int $departmentId): Builder
     {
         $query = DB::table($table);
 
@@ -98,10 +100,10 @@ class DashboardController extends Controller
     }
 
     /**
-     * @param array<string, string> $labels
+     * @param  array<string, string>  $labels
      * @return array<int, array{key: string, label: string, value: int}>
      */
-    private function statusChart(\Illuminate\Database\Query\Builder $query, string $column, array $labels): array
+    private function statusChart(Builder $query, string $column, array $labels): array
     {
         $counts = $query
             ->select($column, DB::raw('count(*) as total'))
@@ -118,7 +120,7 @@ class DashboardController extends Controller
             ->all();
     }
 
-    private function itTicketScope(Request $request): \Illuminate\Database\Query\Builder
+    private function itTicketScope(Request $request): Builder
     {
         $user = $request->user();
 
@@ -178,7 +180,7 @@ class DashboardController extends Controller
                 'id' => "transport-{$request->id}",
                 'module' => 'Transporte',
                 'title' => "Solicitacao de veiculo #{$request->id}",
-                'detail' => "{$request->department}: {$request->origin} para {$request->destination} em ".\Illuminate\Support\Carbon::parse($request->date)->format('d/m/Y'),
+                'detail' => "{$request->department}: {$request->origin} para {$request->destination} em ".Carbon::parse($request->date)->format('d/m/Y'),
                 'status' => $this->humanStatus((string) $request->status),
                 'icon' => 'route',
                 'color' => 'primary',

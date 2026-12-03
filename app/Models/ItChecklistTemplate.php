@@ -15,6 +15,13 @@ class ItChecklistTemplate extends Model
         return ['active' => 'boolean'];
     }
 
-    public function category(): BelongsTo { return $this->belongsTo(ItTicketCategory::class, 'category_id'); }
-    public function items(): HasMany { return $this->hasMany(ItChecklistTemplateItem::class, 'template_id')->orderBy('sort_order'); }
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ItTicketCategory::class, 'category_id');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(ItChecklistTemplateItem::class, 'template_id')->orderBy('sort_order');
+    }
 }

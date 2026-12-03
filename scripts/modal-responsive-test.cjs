@@ -1,7 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const playwrightModule = process.env.PLAYWRIGHT_MODULE || 'playwright';
+const frontendModules = path.resolve(__dirname, '../frontend/quasar/node_modules');
+const playwrightModule = process.env.PLAYWRIGHT_MODULE || require.resolve('playwright', { paths: [frontendModules] });
 const { chromium } = require(playwrightModule);
 
 const base = process.env.SIGES_E2E_URL || 'http://127.0.0.1:9000';
@@ -132,7 +133,9 @@ async function closeAllDialogs(page) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.SIGES_CHROMIUM });
+  const localChrome = '/usr/bin/google-chrome';
+  const executablePath = process.env.SIGES_CHROMIUM || (fs.existsSync(localChrome) ? localChrome : undefined);
+  const browser = await chromium.launch({ headless: true, executablePath });
   const page = await browser.newPage({ viewport: desktop });
   const results = [];
   const failures = [];

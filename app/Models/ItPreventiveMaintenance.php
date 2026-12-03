@@ -28,9 +28,28 @@ class ItPreventiveMaintenance extends Model
         ];
     }
 
-    public function asset(): BelongsTo { return $this->belongsTo(Asset::class); }
-    public function department(): BelongsTo { return $this->belongsTo(Department::class); }
-    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
-    public function lastTicket(): BelongsTo { return $this->belongsTo(ItTicket::class, 'last_ticket_id'); }
-    public function tickets(): HasMany { return $this->hasMany(ItTicket::class, 'preventive_maintenance_id'); }
+    public function asset(): BelongsTo
+    {
+        return $this->belongsTo(Asset::class);
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function lastTicket(): BelongsTo
+    {
+        return $this->belongsTo(ItTicket::class, 'last_ticket_id');
+    }
+
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(ItTicket::class, 'preventive_maintenance_id');
+    }
 }

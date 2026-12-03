@@ -85,6 +85,7 @@ class ItTicketToolController extends Controller
     {
         abort_if($request->user()->cannot('informatica.editar'), 403);
         $this->authorizeTicketAccess($request, $ticket);
+
         return response()->json($ticket->checklistItems()->create($request->validate([
             'label' => ['required', 'string', 'max:255'],
             'required' => ['nullable', 'boolean'],
@@ -190,6 +191,7 @@ class ItTicketToolController extends Controller
         if (! $ticket) {
             return false;
         }
+
         return $request->user()->can('view', $ticket);
     }
 }

@@ -46,7 +46,8 @@ Cobertura de execução e aprovação são métricas distintas: uma falha reprod
 - críticas: 0 classificadas como exploração confirmada;
 - altas: 3 — webhook sem assinatura, login sem rate limit, segredos sem criptografia;
 - médias: 2 — token sem expiração e verify token padrão;
-- baixas: headers incompletos como defesa em profundidade.
+- baixas: headers incompletos como defesa em profundidade, corrigidos no
+  template de produção pela FIX-031 e pendentes de comprovação no host final.
 
 ### Riscos potenciais
 
@@ -54,9 +55,18 @@ Cobertura de execução e aprovação são métricas distintas: uma falha reprod
 - 13 pacotes JS afetados, incluindo 1 crítico e 9 altos;
 - token em `localStorage` amplia impacto de XSS;
 - exportações sem limite podem causar exaustão de recursos;
-- testes IDOR não cobrem todo endpoint sensível.
+- a FIX-028 passou a cobrir negativamente os recursos mais sensíveis de
+  anexos, chamados, patrimônio, auditoria, relatórios e histórico; novos
+  endpoints ainda exigem manutenção contínua dessa matriz.
 
 Bloqueadores: webhook, dependências, rate limit, segredos e ambiente de produção inseguro.
+
+Atualização de 30/11/2026: webhook, dependências, rate limit, segredos e ciclo
+de tokens receberam correções incrementais. A FIX-029 consolidou 21 cenários
+permanentes para assinatura e replay do webhook. A prontidão continua negativa
+pelas etapas de produção ainda pendentes. Um novo audit Composer encontrou
+cinco advisories publicados em 25/11/2026; eles exigem nova avaliação de
+dependências, fora do escopo da FIX-029.
 
 ## Frontend
 
@@ -79,7 +89,7 @@ Bloqueadores: webhook, dependências, rate limit, segredos e ambiente de produç
   formulários, incluindo mensagens múltiplas e chaves aninhadas;
 - integração: smoke aprovado sem erro de console/rede após correção da URL do roteiro;
 - testes JS próprios: ausentes na auditoria original; após as correções
-  incrementais, 40 testes Node e 13 testes Vitest estão aprovados;
+  incrementais, 47 testes Node e 13 testes Vitest estão aprovados;
 - Kanban: a FIX-022 substituiu a carga integral por paginação no banco, com 25
   cartões por padrão, máximo de 100 e controles independentes na interface.
 - exportações: a FIX-023 moveu CSV/XLSX/PDF para fila com timeout, limites por
@@ -91,14 +101,22 @@ Bloqueadores: webhook, dependências, rate limit, segredos e ambiente de produç
   componente próprio, sem mudar os contratos funcionais.
 - testes unitários Vue: a FIX-026 incorporou Vitest/JSDOM para formulários,
   login, store de autenticação e serviço API, com 13 testes e audit npm em zero.
+- E2E: a FIX-027 incorporou Playwright com cinco testes para login, nove rotas
+  em duas viewports, CRUD de usuário e respostas 403/422 em SQLite descartável.
+- autorização/IDOR: a FIX-028 adicionou 7 testes/59 asserções e corrigiu a
+  geração de conhecimento por chamado externo e o vínculo de patrimônio de
+  outro setor.
+- webhook: a FIX-029 ampliou a suíte assinada para 21 testes/78 asserções e
+  passou a rejeitar do processamento mensagens sem ID deduplicável.
 
 ## Backend
 
 - 143 rotas API;
 - pelo menos 53 padrões literais de endpoint exercitados pela suíte, além de 18 variantes de relatório e chamadas E2E;
-- 84 testes/468 asserções aprovados;
+- 194 testes/1.241 asserções aprovados após a FIX-029;
 - 401, 403, 404 e 422 exercitados; 201 confirmado em criações; 409 não é adotado explicitamente;
-- nenhuma falha IDOR confirmada;
+- duas falhas IDOR confirmadas e corrigidas pela FIX-028: conhecimento a partir
+  de chamado externo e patrimônio externo vinculado ao chamado;
 - falhas na auditoria original: webhook, rate limit, telefone/placa, expiração e
   segredos; as respectivas correções incrementais estão registradas no status;
 - arquitetura: `ReportController` foi reduzido a 123 linhas pela FIX-025;
@@ -124,7 +142,7 @@ Bloqueadores: webhook, dependências, rate limit, segredos e ambiente de produç
 |---|---|---|
 | A — Fundação | CONCLUÍDA | categorias, tipos, paginação, datas, notas, timeline e cancelamento testados |
 | B — Gestão operacional | CONCLUÍDA | equipes, atribuição, SLA/calendário, escalonamento, notificações e Kanban paginado |
-| C — Experiência | PARCIAL | meus chamados, avaliação, templates e conhecimento funcionam; WhatsApp é inseguro/não validado externamente |
+| C — Experiência | PARCIAL | meus chamados, avaliação, templates e conhecimento funcionam; WhatsApp possui assinatura/replay testados localmente, sem validação contra conta Meta real |
 | D — Gestão técnica | CONCLUÍDA | patrimônio, causa, checklists, tarefas, relações e incidentes presentes; partes com cobertura parcial |
 | E — Automação | CONCLUÍDA | regras, catálogo, aprovações, impacto/urgência e preventiva testados |
 | F — Gestão e BI | CONCLUÍDA | dashboards, indicadores, recorrência e 18 relatórios |
@@ -136,7 +154,7 @@ Fase atual: **G — Consolidação parcial**. Última fase sequencial considerad
 
 ### NÃO PRONTO
 
-Justificativa baseada em evidências:
+Justificativa original baseada em evidências históricas:
 
 1. webhook anônimo criou chamado no banco isolado;
 2. login aceitou dez tentativas sem 429;
@@ -144,19 +162,30 @@ Justificativa baseada em evidências:
 4. segredos são JSON não criptografado;
 5. readiness local falha em debug, HTTPS, cookie, mail, usuário DB e senhas padrão;
 6. CI/CD, restore e monitoramento não foram comprovados na auditoria original;
-   a FIX-008 comprovou depois o restore local descartável, permanecendo pendentes
-   CI/CD, monitoramento e restore periódico/off-site.
+   as FIX-008, FIX-030 e FIX-033 prepararam e validaram esses componentes
+   localmente, permanecendo ativação remota, sonda externa e restore periódico/off-site.
+
+Os itens 1 a 4 foram corrigidos pelas FIX-001 a FIX-006 e consolidados pela
+FIX-029. A FIX-030 incorporou a pipeline, atualmente bloqueada pelos novos
+advisories Composer. A FIX-031 endureceu o template Nginx e seus headers. A
+FIX-032 entregou configuração segura e aprovou 33/33 controles em MySQL 8.4
+isolado. A FIX-033 adicionou dez checks operacionais, alertas opcionais e timer;
+permanecem o provisionamento/validação no host final, sonda externa e
+continuidade/restore periódico.
 
 ## Próximas 10 ações recomendadas
 
-1. Validar assinatura do webhook e testar replay.
+1. Concluída: assinatura e replay do webhook validados nas FIX-001/FIX-029.
 2. Atualizar dependências vulneráveis com regressão completa.
 3. Adicionar rate limiting ao login.
 4. Criptografar e rotacionar segredos; eliminar defaults.
 5. Configurar expiração/inatividade de tokens.
-6. Fazer o production-check passar em ambiente de homologação semelhante à produção.
-7. Cobrir CRUD/IDOR de Administração e Materiais.
+6. Modelo concluído na FIX-032; aplicar credenciais reais via cofre e repetir o
+   production-check no host de homologação/produção.
+7. Concluída: CRUD de Administração/Materiais na FIX-007 e matriz negativa de
+   IDOR na FIX-028.
 8. Validar e mascarar telefone, placa e moeda.
 9. Concluída: paginação do Kanban na FIX-022 e exportações assíncronas/limitadas
    na FIX-023.
-10. Implantar CI, monitoramento e teste periódico de restore.
+10. Pipeline concluída na FIX-030 e monitor preparado na FIX-033; corrigir os
+    gates Composer/npm, ativar a sonda externa e executar restore periódico.

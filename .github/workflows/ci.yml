@@ -1,0 +1,191 @@
+name: SIGES Quality Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: siges-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  APP_ENV: testing
+  APP_DEBUG: 'false'
+  APP_KEY: base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=
+  COMPOSER_NO_INTERACTION: '1'
+
+jobs:
+  backend:
+    name: Backend — lint, análise, migrations e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, gd, dom, fileinfo, xml, simplexml, xmlreader, xmlwriter, zip, sqlite3, pdo_sqlite
+          coverage: none
+          tools: composer:v2
+
+      - name: Validar manifesto Composer
+        run: composer validate --strict
+
+      - name: Instalar dependências PHP
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Verificar plataforma PHP
+        run: composer check-platform-reqs
+
+      - name: Verificar estilo PHP
+        run: composer lint
+
+      - name: Executar análise estática
+        run: composer analyse -- --no-progress --error-format=github
+
+      - name: Validar migrations em SQLite descartável
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ${{ github.workspace }}/database/ci.sqlite
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+          SESSION_DRIVER: array
+        run: |
+          install -m 600 /dev/null database/ci.sqlite
+          php artisan migrate --force --no-interaction
+          php artisan migrate:status --no-interaction
+
+      - name: Executar testes Laravel
+        run: php artisan test --colors=always
+
+  frontend:
+    name: Frontend — lint, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          cache: npm
+          cache-dependency-path: frontend/quasar/package-lock.json
+
+      - name: Instalar dependências frontend
+        run: npm ci --prefix frontend/quasar
+
+      - name: Verificar estilo JavaScript e Vue
+        run: npm --prefix frontend/quasar run lint
+
+      - name: Executar testes Node e Vitest
+        run: npm --prefix frontend/quasar test
+
+      - name: Gerar build SPA
+        run: npm --prefix frontend/quasar run build
+
+      - name: Publicar artefato SPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: siges-spa-${{ github.sha }}
+          path: frontend/quasar/dist/spa
+          if-no-files-found: error
+          retention-days: 7
+
+  audit-composer:
+    name: Segurança — Composer audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Auditar dependências PHP
+        run: composer audit --locked --no-interaction
+
+  audit-npm:
+    name: Segurança — npm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          cache: npm
+          cache-dependency-path: frontend/quasar/package-lock.json
+
+      - name: Auditar dependências JavaScript
+        run: npm audit --prefix frontend/quasar --audit-level=moderate
+
+  e2e:
+    name: E2E — Playwright Chromium
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, gd, dom, fileinfo, xml, simplexml, xmlreader, xmlwriter, zip, sqlite3, pdo_sqlite
+          coverage: none
+          tools: composer:v2
+
+      - name: Instalar dependências PHP
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          cache: npm
+          cache-dependency-path: frontend/quasar/package-lock.json
+
+      - name: Instalar dependências frontend
+        run: npm ci --prefix frontend/quasar
+
+      - name: Instalar Chromium
+        working-directory: frontend/quasar
+        run: npx playwright install --with-deps chromium
+
+      - name: Executar Playwright
+        run: npm --prefix frontend/quasar run test:e2e
+
+      - name: Publicar diagnóstico E2E em caso de falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-diagnostics-${{ github.sha }}
+          path: |
+            frontend/quasar/playwright-report
+            frontend/quasar/test-results
+          if-no-files-found: ignore
+          retention-days: 7

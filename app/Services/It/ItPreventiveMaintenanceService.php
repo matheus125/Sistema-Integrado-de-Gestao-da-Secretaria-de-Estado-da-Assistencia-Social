@@ -21,12 +21,16 @@ class ItPreventiveMaintenanceService
             ->whereDate('next_maintenance_at', '<=', $today->copy()->addDays(365))
             ->chunkById(100, function ($plans) use (&$count, $actor, $today): void {
                 foreach ($plans as $plan) {
-                    if ($plan->next_maintenance_at->startOfDay()->gt($today->copy()->addDays($plan->lead_days))) continue;
+                    if ($plan->next_maintenance_at->startOfDay()->gt($today->copy()->addDays($plan->lead_days))) {
+                        continue;
+                    }
                     $alreadyOpen = ItTicket::query()
                         ->where('preventive_maintenance_id', $plan->id)
                         ->whereNotIn('status', ['resolvido', 'encerrado', 'cancelado'])
                         ->exists();
-                    if ($alreadyOpen) continue;
+                    if ($alreadyOpen) {
+                        continue;
+                    }
 
                     $ticket = DB::transaction(function () use ($plan, $actor, $today) {
                         $asset = $plan->asset;
@@ -43,9 +47,12 @@ class ItPreventiveMaintenanceService
                             'source' => 'preventiva',
                         ]);
                         $plan->update(['last_ticket_id' => $ticket->id, 'last_generated_at' => $today]);
+
                         return $ticket;
                     });
-                    if ($ticket) $count++;
+                    if ($ticket) {
+                        $count++;
+                    }
                 }
             });
 

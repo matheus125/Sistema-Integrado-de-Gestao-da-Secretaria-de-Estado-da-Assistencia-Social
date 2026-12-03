@@ -20,6 +20,12 @@ O SQLite, screenshots e instâncias isoladas foram removidos ao final. O MySQL n
 | `pint --test` | falhou: 58 arquivos requerem formatação |
 | Health `/up` | HTTP 200 |
 
+Atualização de 30/11/2026: a FIX-030 normalizou os 47 arquivos que ainda
+falhavam no Pint e incorporou o lint ao quality gate. ESLint também foi
+adicionado para JavaScript/Vue e terminou sem erros. A regressão atual possui
+199 testes/1.313 asserções Laravel, 47 testes Node, 13 Vitest e 5 E2E aprovados.
+Os cinco testes adicionais da FIX-031 verificam o template Nginx e seus headers.
+
 ## Navegador real
 
 | ID | Cenário | Perfil | Resultado | Status |
@@ -70,7 +76,7 @@ Lacunas identificadas na auditoria original:
 
 - não havia testes JS unitários, de componentes ou E2E declarados no
   `package.json`; as correções incrementais adicionaram testes Node e a FIX-026
-  incorporou Vitest/component tests. Playwright permanente continua na FIX-027;
+  incorporou Vitest/component tests; a FIX-027 incorporou Playwright permanente;
 - não foi exercitado pelo navegador cada CRUD, filtro, paginação e exclusão;
 - após a FIX-025, `ItHelpDeskPage.vue` ainda concentra 2.245 linhas e nove
   formulários, embora o quadro Kanban tenha sido extraído;
@@ -79,8 +85,8 @@ Lacunas identificadas na auditoria original:
 
 Atualização de 23/11/2026: o roteiro funcional de modais adicionou cobertura
 Chrome headless para limites, rolagem, foco inicial, ciclo de `Tab` e refoco em
-27 diálogos. A instalação permanente do Playwright no projeto/CI permanece na
-FIX-027.
+27 diálogos. A instalação permanente do Playwright no projeto/CI foi concluída
+posteriormente pela FIX-027.
 
 Atualização de 22/11/2026: a FIX-019 adicionou estado reativo central para
 `payload.errors` e vinculou 187 controles submetidos nos 24 `QForm`, além dos
@@ -132,6 +138,12 @@ em quatro arquivos. A nova suíte monta os componentes compartilhados de
 telefone, placa, moeda e login; também isola a store de autenticação e os fluxos
 de JSON, 422, 401, upload e download do serviço API. `npm test` executa os 40
 testes Node e os 13 testes Vitest. O audit npm permaneceu sem vulnerabilidades.
+
+Atualização de 23/11/2026: a FIX-027 incorporou Playwright 1.65 ao projeto. Os
+cinco testes permanentes cobrem login, nove rotas em desktop/mobile, CRUD de
+usuário e respostas 403/422. O ambiente cria e remove SQLite temporário, sobe
+Laravel/Quasar automaticamente e possui workflow específico para pull requests
+e pushes em `main`.
 
 ## Bugs funcionais e UX reproduzidos
 

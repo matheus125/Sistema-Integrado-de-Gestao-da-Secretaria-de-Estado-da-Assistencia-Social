@@ -2,12 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\User;
-use App\Services\It\WhatsappVerifyToken;
-use App\Services\Settings\SettingValue;
+use App\Services\ProductionReadiness;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class CheckProductionReadiness extends Command
 {
@@ -15,33 +11,23 @@ class CheckProductionReadiness extends Command
 
     protected $description = 'Check production configuration without changing records';
 
-    public function handle(): int
+    public function handle(ProductionReadiness $readiness): int
     {
-        $checks = [
-            'APP_ENV=production' => app()->environment('production'),
-            'APP_DEBUG=false' => ! config('app.debug'),
-            'APP_KEY configured' => filled(config('app.key')),
-            'HTTPS application URL' => str_starts_with(config('app.url'), 'https://'),
-            'MySQL default connection' => config('database.default') === 'mysql',
-            'Secure session cookie' => (bool) config('session.secure'),
-            'Database queues' => config('queue.default') === 'database',
-            'Job reservation exceeds worker timeout' => config('queue.connections.database.retry_after') > max(120, (int) config('notifications.timeout'), (int) config('reports.exports.timeout')),
-            'Frontend production build exists' => is_file(base_path('frontend/quasar/dist/spa/index.html')),
-            'Storage writable' => is_writable(storage_path()) && is_writable(base_path('bootstrap/cache')),
-            'Production mail transport' => ! in_array(config('mail.default'), ['log', 'array'], true),
-        ];
+        $checks = $readiness->configurationChecks();
+
         try {
-            DB::select('SELECT 1');
-            $checks['Database reachable'] = true;
-            $checks['Dedicated database user'] = ! in_array(DB::connection()->getConfig('username'), ['root', 'dev'], true);
-            $checks['No seeded default passwords'] = ! User::query()->whereIn('email', ['admin@siges.local', 'tecnico@siges.local'])->get()
-                ->contains(fn (User $user) => Hash::check('password', $user->password));
-            $checks['Strong WhatsApp webhook verify token'] = WhatsappVerifyToken::isSecure(
-                SettingValue::get('whatsapp_business_verify_token'),
-            );
+            $checks = [...$checks, ...$readiness->databaseChecks()];
         } catch (\Throwable) {
-            $checks['Database reachable'] = false;
+            $checks = [...$checks, ...[
+                'Database reachable' => false,
+                'Connected database account matches configuration' => false,
+                'Database grants limited to application CRUD' => false,
+                'No seeded default passwords' => false,
+                'All stored secrets encrypted and readable' => false,
+                'Strong WhatsApp webhook verify token' => false,
+            ]];
         }
+
         foreach ($checks as $label => $passed) {
             $this->line(($passed ? 'OK   ' : 'FAIL ').$label);
         }

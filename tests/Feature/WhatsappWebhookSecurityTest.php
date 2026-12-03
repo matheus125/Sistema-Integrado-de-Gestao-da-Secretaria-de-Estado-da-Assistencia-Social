@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\ItNotificationLog;
 use App\Models\ItTicket;
 use App\Models\SystemSetting;
 use App\Models\WhatsappMessageLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class WhatsappWebhookSecurityTest extends TestCase
@@ -68,6 +70,16 @@ class WhatsappWebhookSecurityTest extends TestCase
         $this->assertDatabaseCount('it_ticket_messages', 0);
     }
 
+    #[DataProvider('malformedSignatures')]
+    public function test_malformed_signature_is_rejected_without_database_changes(string $signature): void
+    {
+        $this->postRawWebhook($this->messagePayload('wamid.malformed-001'), $signature)
+            ->assertUnauthorized();
+
+        $this->assertDatabaseCount('it_tickets', 0);
+        $this->assertDatabaseCount('it_ticket_messages', 0);
+    }
+
     public function test_missing_app_secret_fails_closed_without_database_changes(): void
     {
         config()->set('services.whatsapp.app_secret', null);
@@ -103,6 +115,34 @@ class WhatsappWebhookSecurityTest extends TestCase
 
         $this->assertDatabaseCount('it_tickets', 1);
         $this->assertDatabaseCount('it_ticket_messages', 1);
+    }
+
+    public function test_replayed_provider_event_cannot_change_original_ticket_or_message(): void
+    {
+        $messageId = 'wamid.replay-mutation-001';
+
+        $this->postSignedWebhook($this->messagePayload($messageId, 'Conteúdo original'))->assertOk();
+        $this->postSignedWebhook($this->messagePayload($messageId, 'Conteúdo adulterado'))->assertOk();
+
+        $this->assertDatabaseCount('it_tickets', 1);
+        $this->assertDatabaseCount('it_ticket_messages', 1);
+        $this->assertDatabaseHas('it_tickets', ['description' => 'Conteúdo original']);
+        $this->assertDatabaseHas('it_ticket_messages', [
+            'provider_message_id' => $messageId,
+            'message' => 'Conteúdo original',
+        ]);
+        $this->assertDatabaseMissing('it_ticket_messages', ['message' => 'Conteúdo adulterado']);
+    }
+
+    public function test_signed_message_without_provider_id_is_ignored_to_prevent_untrackable_replay(): void
+    {
+        $payload = $this->messagePayload(null);
+
+        $this->postSignedWebhook($payload)->assertOk()->assertJson(['status' => 'received']);
+        $this->postSignedWebhook($payload)->assertOk()->assertJson(['status' => 'received']);
+
+        $this->assertDatabaseCount('it_tickets', 0);
+        $this->assertDatabaseCount('it_ticket_messages', 0);
     }
 
     public function test_repeated_legacy_event_is_found_by_metadata_during_migration_transition(): void
@@ -162,6 +202,49 @@ class WhatsappWebhookSecurityTest extends TestCase
         $this->assertSame('delivered', $log->fresh()->status);
     }
 
+    public function test_replayed_signed_delivery_status_does_not_duplicate_notification(): void
+    {
+        $ticket = ItTicket::create([
+            'requester_name' => 'Solicitante Teste',
+            'description' => 'Chamado com retorno de entrega',
+            'status' => 'aberto',
+            'source' => 'whatsapp',
+        ]);
+        $log = WhatsappMessageLog::create([
+            'ticket_id' => $ticket->id,
+            'recipient' => '5592999999999',
+            'message' => 'Resposta de teste',
+            'status' => 'sent',
+            'api_message_id' => 'wamid.outbound-replay-001',
+            'attempts' => 1,
+        ]);
+        $payload = $this->statusPayload($log->api_message_id, 'delivered');
+
+        $this->postSignedWebhook($payload)->assertOk();
+        $this->postSignedWebhook($payload)->assertOk();
+
+        $this->assertSame('delivered', $log->fresh()->status);
+        $this->assertSame(1, ItNotificationLog::query()
+            ->where('ticket_id', $ticket->id)
+            ->where('event', 'whatsapp_delivered')
+            ->whereJsonContains('metadata->api_message_id', $log->api_message_id)
+            ->count());
+    }
+
+    public function test_disabled_integration_still_requires_a_valid_signature(): void
+    {
+        $this->setWhatsappSetting('whatsapp_business_enabled', false, 'boolean');
+        $payload = $this->messagePayload('wamid.disabled-001');
+
+        $this->postRawWebhook($payload, 'sha256='.str_repeat('0', 64))->assertUnauthorized();
+        $this->postSignedWebhook($payload)
+            ->assertStatus(202)
+            ->assertJson(['message' => 'WhatsApp integration disabled.']);
+
+        $this->assertDatabaseCount('it_tickets', 0);
+        $this->assertDatabaseCount('it_ticket_messages', 0);
+    }
+
     public function test_initial_webhook_verification_remains_available_without_app_secret(): void
     {
         config()->set('services.whatsapp.app_secret', null);
@@ -195,10 +278,21 @@ class WhatsappWebhookSecurityTest extends TestCase
     }
 
     private function messagePayload(
-        string $messageId,
+        ?string $messageId,
         string $message = 'Preciso de suporte',
         string $phone = '5592999999999',
     ): string {
+        $providerMessage = [
+            'from' => $phone,
+            'timestamp' => '1794441600',
+            'type' => 'text',
+            'text' => ['body' => $message],
+        ];
+
+        if ($messageId !== null) {
+            $providerMessage['id'] = $messageId;
+        }
+
         return $this->encodePayload([
             'object' => 'whatsapp_business_account',
             'entry' => [[
@@ -215,13 +309,7 @@ class WhatsappWebhookSecurityTest extends TestCase
                             'wa_id' => $phone,
                             'profile' => ['name' => 'Solicitante Teste'],
                         ]],
-                        'messages' => [[
-                            'from' => $phone,
-                            'id' => $messageId,
-                            'timestamp' => '1794441600',
-                            'type' => 'text',
-                            'text' => ['body' => $message],
-                        ]],
+                        'messages' => [$providerMessage],
                     ],
                 ]],
             ]],
@@ -250,6 +338,18 @@ class WhatsappWebhookSecurityTest extends TestCase
     private function encodePayload(array $payload): string
     {
         return json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
+    public static function malformedSignatures(): array
+    {
+        return [
+            'missing algorithm prefix' => [str_repeat('a', 64)],
+            'wrong algorithm' => ['sha1='.str_repeat('a', 40)],
+            'short digest' => ['sha256='.str_repeat('a', 63)],
+            'non hexadecimal digest' => ['sha256='.str_repeat('g', 64)],
+            'uppercase prefix' => ['SHA256='.str_repeat('a', 64)],
+            'leading whitespace' => [' sha256='.str_repeat('a', 64)],
+        ];
     }
 
     private function setWhatsappSetting(string $key, mixed $value, string $type): void

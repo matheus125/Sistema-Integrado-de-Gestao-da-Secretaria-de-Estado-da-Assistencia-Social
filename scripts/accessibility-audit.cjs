@@ -1,13 +1,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const frontendModules = path.resolve(__dirname, '../frontend/quasar/node_modules');
+const playwrightModule = process.env.PLAYWRIGHT_MODULE || require.resolve('playwright', { paths: [frontendModules] });
+const { chromium } = require(playwrightModule);
 
 const base = process.env.SIGES_E2E_URL || 'http://127.0.0.1:9000';
 const apiBase = process.env.SIGES_E2E_API_URL || 'http://127.0.0.1:8000/api';
 const email = process.env.SIGES_E2E_EMAIL;
 const password = process.env.SIGES_E2E_PASSWORD;
-const axePath = process.env.AXE_CORE_PATH;
+const axePath = process.env.AXE_CORE_PATH || require.resolve('axe-core/axe.min.js', { paths: [frontendModules] });
 const output = path.resolve(process.env.SIGES_E2E_OUTPUT || 'backups/accessibility-validation');
 
 const routes = [
@@ -28,7 +30,7 @@ const viewports = [
 ];
 
 if (!email || !password) throw new Error('Supply SIGES_E2E_EMAIL and SIGES_E2E_PASSWORD');
-if (!axePath || !fs.existsSync(axePath)) throw new Error('Supply AXE_CORE_PATH pointing to axe.min.js');
+if (!fs.existsSync(axePath)) throw new Error('Supply AXE_CORE_PATH pointing to axe.min.js');
 
 const axeSource = fs.readFileSync(axePath, 'utf8');
 fs.mkdirSync(output, { recursive: true, mode: 0o700 });
@@ -118,7 +120,9 @@ async function checkKeyboard(page, pageName, viewportName) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.SIGES_CHROMIUM });
+  const localChrome = '/usr/bin/google-chrome';
+  const executablePath = process.env.SIGES_CHROMIUM || (fs.existsSync(localChrome) ? localChrome : undefined);
+  const browser = await chromium.launch({ headless: true, executablePath });
   const context = await browser.newContext({ viewport: viewports[0], bypassCSP: true });
   const page = await context.newPage();
   const scans = [];

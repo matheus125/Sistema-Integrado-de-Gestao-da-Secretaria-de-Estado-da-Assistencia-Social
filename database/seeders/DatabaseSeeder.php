@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Department;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -25,7 +26,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Administrador SIGES',
                 'password' => 'password',
-                'department_id' => \App\Models\Department::query()->where('slug', 'departamento-administrativo')->value('id'),
+                'department_id' => Department::query()->where('slug', 'departamento-administrativo')->value('id'),
                 'status' => 'ativo',
             ]
         );
@@ -37,7 +38,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Tecnico Informatica',
                 'password' => 'password',
-                'department_id' => \App\Models\Department::query()->where('slug', 'gerencia-de-informatica')->value('id'),
+                'department_id' => Department::query()->where('slug', 'gerencia-de-informatica')->value('id'),
                 'position' => 'Tecnico de suporte',
                 'status' => 'ativo',
             ]

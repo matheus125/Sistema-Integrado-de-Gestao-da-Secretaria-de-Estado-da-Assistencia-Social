@@ -9,9 +9,7 @@ use App\Models\User;
 
 class EscalationService
 {
-    public function __construct(private readonly ItNotificationService $notifications)
-    {
-    }
+    public function __construct(private readonly ItNotificationService $notifications) {}
 
     public function process(?ItTicket $ticket = null): int
     {

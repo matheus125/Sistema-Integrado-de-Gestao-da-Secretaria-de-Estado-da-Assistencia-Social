@@ -2,11 +2,11 @@
 
 namespace App\Services\It;
 
+use App\Jobs\SendWhatsappMessage;
+use App\Models\ItNotificationLog;
 use App\Models\ItTicket;
 use App\Models\WhatsappMessageLog;
 use App\Models\WhatsappMessageTemplate;
-use App\Models\ItNotificationLog;
-use App\Jobs\SendWhatsappMessage;
 use App\Services\Settings\SettingValue;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -100,6 +100,7 @@ class WhatsappOutboundService
     public function renderTemplate(string $key, array $variables = []): string
     {
         $template = WhatsappMessageTemplate::query()->where('key', $key)->where('active', true)->firstOrFail();
+
         return preg_replace_callback('/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/', fn (array $match) => (string) ($variables[$match[1]] ?? $match[0]), $template->body);
     }
 

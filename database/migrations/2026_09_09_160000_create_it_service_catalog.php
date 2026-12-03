@@ -27,5 +27,8 @@ return new class extends Migration
         });
     }
 
-    public function down(): void { Schema::dropIfExists('it_service_catalog'); }
+    public function down(): void
+    {
+        Schema::dropIfExists('it_service_catalog');
+    }
 };

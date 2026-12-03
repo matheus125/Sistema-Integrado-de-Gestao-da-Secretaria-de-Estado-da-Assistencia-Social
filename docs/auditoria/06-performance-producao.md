@@ -77,7 +77,10 @@ paginação, API e transições permanecem na página. A redução é incrementa
 
 ## Checklist de produção
 
-O comando `siges:production-check` no ambiente atual retornou:
+O comando `siges:production-check` no ambiente local continua reprovando, como
+esperado, porque esse ambiente é de desenvolvimento. Após a FIX-032 ele também
+rejeita chave fraca, CORS, grants, senha do banco, sessão sem criptografia,
+SMTP placeholder e segredos legados ou ilegíveis.
 
 | Check | Resultado |
 |---|---|
@@ -98,6 +101,11 @@ O comando `siges:production-check` no ambiente atual retornou:
 
 Esse resultado é esperado para um `.env` local, mas demonstra que o ambiente atual não pode ser promovido diretamente.
 
+Em 01/12/2026, um ambiente inteiramente descartável com MySQL 8.4.11, 27
+migrations, usuário `siges_app` somente CRUD e credenciais fictícias aprovou
+33/33 controles. O resultado comprova o modelo e o comando, não provisiona o
+servidor final.
+
 ## Operação e deploy
 
 Presentes:
@@ -106,13 +114,21 @@ Presentes:
 - queue worker, scheduler, notificações, backup timer;
 - health check `/up` respondendo 200;
 - documentação de produção e migração MySQL;
-- rotina de readiness.
+- rotina de readiness;
+- a FIX-031 adicionou TLS 1.2/1.3, CSP, HSTS, proteção contra frames e limites
+  de corpo por rota ao template Nginx, validado com cinco testes e `nginx -t`.
+- a FIX-032 adicionou modelo de ambiente seguro, separação de usuários MySQL e
+  readiness com 33 controles, aprovado em MySQL isolado.
+- a FIX-033 adicionou dez checks para uptime, banco, jobs/filas, scheduler,
+  erros, disco, memória e carga, além de timer systemd e alerta opcional.
 
 Ausentes/não comprovados:
 
-- CI/CD;
-- CSP/HSTS/frame-ancestors no Nginx exemplo;
-- monitoramento/APM e alertas de uptime;
+- execução remota da pipeline consolidada; a FIX-030 adicionou os cinco jobs,
+  mas o Composer audit bloqueia a liberação por advisories atuais;
+- certificado, DNS e headers observados no host HTTPS final;
+- ativação do monitor no host final, sonda externa de uptime, APM e histórico
+  centralizado de métricas/logs;
 - restore testado;
 - backup off-site confirmado;
 - rotação de logs/segredos documentada;
@@ -122,7 +138,9 @@ Ausentes/não comprovados:
 ## Qualidade estática
 
 - todos os PHP analisados passaram em `php -l`;
-- Pint encontrou 58 arquivos fora do padrão;
+- a FIX-030 normalizou os 47 arquivos ainda fora do padrão e Pint passou;
+- Larastan/PHPStan nível 1 passou sobre `app`; o nível 5 registrou 102 pendências
+  de tipagem para evolução incremental;
 - a FIX-026 adicionou scripts Vitest e um comando frontend unificado; lint
   estático dedicado ainda não foi incorporado;
 - componentes/controllers grandes elevam risco de regressão;

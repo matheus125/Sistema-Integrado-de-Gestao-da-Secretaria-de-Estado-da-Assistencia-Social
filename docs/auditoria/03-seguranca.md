@@ -11,6 +11,14 @@ Referências: OWASP Top 10, OWASP API Security Top 10, práticas Laravel/Sanctum
 | SEC-003 | Tokens Sanctum não expiram e timeout configurável é inerte | Média | `config/sanctum.php:53` é `null`; `session_timeout_minutes` não possui consumidor | token roubado permanece válido até logout/revogação manual | expiração, rotação, revogação por inatividade e limpeza periódica |
 | SEC-004 | Segredos de integração armazenados sem criptografia | Alta | `SystemSetting` usa cast `array`; token WhatsApp fica em JSON comum | leitura direta em vazamento/backup do banco | cast `encrypted:array` ou cofre externo; rotação dos segredos existentes |
 | SEC-005 | Verify token padrão previsível | Média | fallback e seeder usam valor fixo; teste de verificação retornou 200 | facilita configuração insegura e enumeração do webhook | gerar segredo forte por ambiente e bloquear readiness se permanecer padrão |
+| SEC-009 | Geração de conhecimento sem acesso ao chamado | Alta | `POST /api/it/knowledge/from-ticket/{ticket}` aceitava ID de chamado de outro setor para perfil com `informatica.editar` | divulgação e persistência indevida de dados do chamado em artigo de conhecimento | exigir a Policy de visualização do chamado antes da criação |
+| SEC-010 | Vínculo de patrimônio externo ao chamado | Média | `primary_asset_id` e `asset_ids` verificavam existência, mas não o setor do patrimônio | associação indevida e quebra de integridade entre setores | validar o escopo de todos os patrimônios selecionados no `store` e `update` |
+
+Atualização de 30/11/2026: SEC-001 foi corrigida pela FIX-001 e consolidada
+pela FIX-029. O POST exige HMAC-SHA256 do corpo bruto, falha de forma segura sem
+App Secret e neutraliza reentregas por ID persistente. A FIX-029 também passou
+a ignorar mensagens sem ID válido, fechando a possibilidade de replay não
+deduplicável. A suíte permanente possui 21 testes/78 asserções.
 
 ## Riscos potenciais confirmados por versão/configuração
 
@@ -26,6 +34,22 @@ Atualização de 23/11/2026: a FIX-023 corrigiu SEC-008. As exportações passar
 para job com timeout, limites por formato e armazenamento privado temporário.
 Status e download exigem o mesmo usuário autenticado que fez a solicitação;
 arquivos expirados são rejeitados e removidos pelo scheduler.
+
+Atualização de 30/11/2026: a FIX-031 corrigiu SEC-007 no template de produção.
+TLS ficou restrito às versões 1.2/1.3; CSP, HSTS, `frame-ancestors 'none'`,
+`X-Frame-Options: DENY` e headers complementares usam `always`. O limite geral
+de corpo passou a 1 MiB, com 55 MiB somente em `/api/attachments/`, alinhado ao
+Laravel e PHP-FPM. Cinco testes estruturais e `nginx -t` na imagem oficial
+1.30.8 foram aprovados. Certificado, DNS e resposta do host final permanecem
+dependentes da infraestrutura real.
+
+Atualização de 01/12/2026: a FIX-032 tornou o readiness bloqueante para chave
+criptográfica fraca, URL/CORS de desenvolvimento, usuário ou senha genéricos do
+MySQL, grants além de CRUD, cookies inseguros, SMTP local, App Secret ausente,
+segredos legados/corrompidos e senhas conhecidas do seeder. O modelo de ambiente
+não contém credenciais e o SQL de provisionamento gera senhas aleatórias para
+usuários separados de runtime e migrations. Um MySQL 8.4.11 descartável aprovou
+33/33 controles; nenhuma credencial ou base real foi modificada.
 
 ## Autenticação
 
@@ -49,13 +73,18 @@ Pontos positivos:
 - mensagens internas são ocultadas de perfis sem acesso técnico;
 - operações de escrita de configurações de TI exigem `informatica.editar`.
 
-Limitações:
+Limitações após a FIX-028:
 
 - somente uma Policy formal (`ItTicketPolicy`); os demais módulos repetem regras em controllers;
-- testes IDOR não cobrem sistematicamente todos os endpoints de detalhe/download;
 - escopo por setor é regra sensível e deve receber testes negativos por endpoint a cada evolução.
+- a matriz negativa cobre os recursos de maior risco, mas não enumera automaticamente todas as 143 rotas.
 
-Nenhuma falha IDOR foi confirmada nos cenários executados.
+Atualização de 30/11/2026: a FIX-028 confirmou SEC-009 e SEC-010. As duas
+falhas foram corrigidas e cobertas por 7 testes/59 asserções. Detalhe,
+alteração, exclusão, download, exportação e histórico foram exercitados nos
+módulos de anexos, chamados, patrimônio, auditoria e relatórios; as operações
+negadas não produziram alteração persistente nem expuseram os marcadores
+sensíveis usados nos testes.
 
 ## Entradas, SQLi, XSS e mass assignment
 
@@ -88,10 +117,20 @@ Riscos:
 
 Não foi feita atualização automática. Antes de produção, atualizar lockfiles em branch própria, executar novamente audits, 84 testes, build, E2E e testes de exportação. Avisos críticos não devem ser simplesmente ignorados; os específicos de SSR podem ser documentados como não aplicáveis somente após confirmar que nenhum modo SSR/SSG é publicado.
 
-## Bloqueadores de produção
+## Bloqueadores de produção identificados na auditoria original
 
 1. SEC-001 — webhook anônimo.
 2. SEC-002 — login sem rate limiting.
 3. DEP-001/DEP-002 — versões com avisos críticos/altos.
 4. SEC-004 — segredos em claro no banco.
 5. ambiente atual com debug, HTTP, cookie inseguro, usuário de banco genérico e senhas padrão.
+
+Estado em 30/11/2026: SEC-001, SEC-002, DEP-001/DEP-002 e SEC-004 receberam
+correções incrementais e testes registrados em `status-correcoes.md`. A
+liberação de produção continua condicionada às etapas de CI/CD, headers,
+configuração do ambiente, monitoramento e continuidade operacional.
+
+O audit Composer repetido em 30/11/2026 encontrou cinco advisories novos,
+publicados em 25/11/2026, afetando `symfony/http-kernel`, `symfony/mailer` e
+`symfony/routing`. Eles não foram atualizados durante a FIX-029 e precisam de
+uma nova rodada controlada de dependências e regressão.

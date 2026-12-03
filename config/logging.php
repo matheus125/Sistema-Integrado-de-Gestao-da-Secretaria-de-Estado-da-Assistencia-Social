@@ -1,5 +1,6 @@
 <?php
 
+use App\Logging\OperationalErrorCounter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -56,6 +57,7 @@ return [
             'driver' => 'stack',
             'channels' => explode(',', (string) env('LOG_STACK', 'single')),
             'ignore_exceptions' => false,
+            'tap' => [OperationalErrorCounter::class],
         ],
 
         'single' => [

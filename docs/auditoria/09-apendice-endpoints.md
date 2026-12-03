@@ -147,5 +147,5 @@ A coluna “cobertura” é deliberadamente conservadora e descreve a evidência
 | API-139 | PUT/PATCH | `/api/transport/vehicles/{vehicle}` | `App\Http\Controllers\Api\Transport\VehicleController@update` | Sanctum | transporte.visualizar + controller | TransportPage | Feature ampla/E2E |
 | API-140 | DELETE | `/api/transport/vehicles/{vehicle}` | `App\Http\Controllers\Api\Transport\VehicleController@destroy` | Sanctum | transporte.visualizar + controller | TransportPage | Feature ampla/E2E |
 | API-141 | GET/HEAD | `/api/user` | `Closure` | Sanctum | controller/usuário autenticado | auth store | E2E indireto |
-| API-142 | GET/HEAD | `/api/webhooks/whatsapp` | `App\Http\Controllers\Api\Webhooks\WhatsappWebhookController@verify` | Pública | token/estado interno | Integração externa | Dinâmico + feature parcial |
-| API-143 | POST | `/api/webhooks/whatsapp` | `App\Http\Controllers\Api\Webhooks\WhatsappWebhookController@receive` | Pública | token/estado interno | Integração externa | Dinâmico + feature parcial |
+| API-142 | GET/HEAD | `/api/webhooks/whatsapp` | `App\Http\Controllers\Api\Webhooks\WhatsappWebhookController@verify` | Pública | Verify Token forte | Integração externa | Feature de segurança completa |
+| API-143 | POST | `/api/webhooks/whatsapp` | `App\Http\Controllers\Api\Webhooks\WhatsappWebhookController@receive` | Pública | HMAC `X-Hub-Signature-256` + idempotência | Integração externa | 21 cenários de segurança/replay |

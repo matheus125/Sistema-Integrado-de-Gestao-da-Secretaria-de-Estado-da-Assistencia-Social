@@ -26,6 +26,7 @@ class TransportOperationsTest extends TestCase
 
     public function test_vehicle_maintenance_lifecycle_updates_vehicle_state_and_summary(): void
     {
+        $this->travelTo(now()->startOfMonth()->startOfDay());
         [$user, $department, $vehicle] = $this->transportContext();
 
         Sanctum::actingAs($user);
@@ -151,7 +152,7 @@ class TransportOperationsTest extends TestCase
         $this->getJson("/api/transport/agenda?date_from={$date}&date_to={$date}&driver_id={$driver->id}")
             ->assertOk()
             ->assertJsonCount(1, 'items')
-            ->assertJsonPath('items.0.vehicle', "AGE1D23 - Fiat Cronos");
+            ->assertJsonPath('items.0.vehicle', 'AGE1D23 - Fiat Cronos');
 
         $this->getJson('/api/transport/summary')
             ->assertOk()

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\It;
 
 use App\Http\Controllers\Controller;
+use App\Models\Asset;
 use App\Models\Attachment;
 use App\Models\ItChecklistTemplate;
 use App\Models\ItServiceCatalog;
@@ -249,6 +250,7 @@ class ItTicketController extends Controller
         abort_if($request->user()->cannot('informatica.cadastrar'), 403);
 
         $data = $this->validatedData($request);
+        $this->authorizeAssetSelection($request, $data);
         $data = $this->enforceDepartmentScope($request, $data);
         $data = $this->enforceRequesterInput($request, $data);
         $data['priority'] = $this->priorityCalculator->calculate($data['impact'] ?? null, $data['urgency'] ?? null, $data['priority'] ?? 'media');
@@ -354,6 +356,7 @@ class ItTicketController extends Controller
         abort_if($request->user()->cannot('informatica.editar'), 403);
         $this->authorizeTicketAccess($request, $ticket);
         $data = $this->validatedData($request, partial: true);
+        $this->authorizeAssetSelection($request, $data);
         $data = $this->enforceDepartmentScope($request, $data);
         if (array_key_exists('impact', $data) || array_key_exists('urgency', $data)) {
             $data['priority'] = $this->priorityCalculator->calculate(
@@ -609,6 +612,33 @@ class ItTicketController extends Controller
     private function authorizeTicketAccess(Request $request, ItTicket $ticket): void
     {
         abort_unless($request->user()->can('view', $ticket), 403);
+    }
+
+    private function authorizeAssetSelection(Request $request, array $data): void
+    {
+        if ($this->hasFullAccess($request)) {
+            return;
+        }
+
+        $assetIds = collect($data['asset_ids'] ?? [])
+            ->push($data['primary_asset_id'] ?? null)
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($assetIds->isEmpty()) {
+            return;
+        }
+
+        $hasForeignAsset = Asset::query()
+            ->whereIn('id', $assetIds)
+            ->where(function ($query) use ($request) {
+                $query->whereNull('department_id')
+                    ->orWhere('department_id', '!=', $request->user()->department_id);
+            })
+            ->exists();
+
+        abort_if($hasForeignAsset, 403);
     }
 
     private function applyChecklistTemplate(ItTicket $ticket): void

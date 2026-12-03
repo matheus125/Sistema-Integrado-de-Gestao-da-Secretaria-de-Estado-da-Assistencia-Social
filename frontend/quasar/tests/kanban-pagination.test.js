@@ -6,7 +6,7 @@ const controller = readFileSync('../../app/Http/Controllers/Api/It/ItTicketContr
 const page = readFileSync('src/pages/ItHelpDeskPage.vue', 'utf8')
 
 test('API do Kanban pagina a consulta e limita o tamanho por requisição', () => {
-  const block = controller.match(/if \(\$request->boolean\('kanban'\)\) \{([\s\S]*?)\n        \}/)?.[1] || ''
+  const block = controller.match(/if \(\$request->boolean\('kanban'\)\) \{([\s\S]*?)\n {8}\}/)?.[1] || ''
 
   assert.match(block, /->paginate\(\$filters\['per_page'\] \?\? 25\)/)
   assert.doesNotMatch(block, /->get\(\)/)

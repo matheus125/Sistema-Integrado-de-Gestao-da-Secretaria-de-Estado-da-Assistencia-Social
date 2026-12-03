@@ -9,6 +9,10 @@ node_modules
 .quasar
 /dist
 /quasar.config.*.temporary.compiled*
+/playwright-report/
+/test-results/
+/blob-report/
+/siges-e2e-*.sqlite
 
 # Cordova related directories and files
 /src-cordova/node_modules

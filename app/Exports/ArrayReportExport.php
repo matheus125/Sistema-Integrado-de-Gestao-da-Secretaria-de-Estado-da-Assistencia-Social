@@ -11,8 +11,7 @@ class ArrayReportExport implements FromArray, ShouldAutoSize, WithHeadings
     public function __construct(
         private readonly array $headings,
         private readonly array $rows,
-    ) {
-    }
+    ) {}
 
     public function array(): array
     {

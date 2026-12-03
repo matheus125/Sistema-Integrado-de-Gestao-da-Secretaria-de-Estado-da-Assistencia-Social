@@ -75,6 +75,14 @@ class WhatsappWebhookController extends Controller
                 $contacts = collect($value['contacts'] ?? [])->keyBy('wa_id');
 
                 foreach ($value['messages'] ?? [] as $message) {
+                    $messageId = $message['id'] ?? null;
+
+                    if (! is_string($messageId) || $messageId === '' || strlen($messageId) > 255) {
+                        Log::warning('whatsapp message without valid provider id ignored');
+
+                        continue;
+                    }
+
                     if (($message['type'] ?? null) !== 'text') {
                         Log::info('whatsapp unsupported message ignored', ['type' => $message['type'] ?? null]);
 
@@ -98,7 +106,7 @@ class WhatsappWebhookController extends Controller
                         'name' => (string) data_get($contact, 'profile.name', $phone),
                         'text' => $text,
                         'metadata' => [
-                            'message_id' => $message['id'] ?? null,
+                            'message_id' => $messageId,
                             'timestamp' => $message['timestamp'] ?? null,
                             'phone_number_id' => data_get($value, 'metadata.phone_number_id'),
                             'display_phone_number' => data_get($value, 'metadata.display_phone_number'),

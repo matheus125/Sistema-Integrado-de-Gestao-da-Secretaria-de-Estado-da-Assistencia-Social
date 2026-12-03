@@ -128,6 +128,7 @@ class AttachmentController extends Controller
             abort_if(! $user->can('transporte.visualizar'), 403);
             abort_if($write && ! $user->can('transporte.editar'), 403);
             abort_if(! $user->can('transporte.aprovar') && $departmentId !== $user->department_id, 403);
+
             return;
         }
 
@@ -135,6 +136,7 @@ class AttachmentController extends Controller
             abort_if(! $user->can('informatica.visualizar'), 403);
             abort_unless($user->can('view', $model), 403);
             abort_if($write && ! $user->can('informatica.editar') && $model->opened_by !== $user->id, 403);
+
             return;
         }
 
@@ -142,6 +144,7 @@ class AttachmentController extends Controller
             abort_if(! $user->can('materiais-patrimonio.visualizar'), 403);
             abort_if($write && ! $user->can('materiais-patrimonio.editar'), 403);
             abort_if(! $user->can('materiais-patrimonio.aprovar') && $departmentId !== $user->department_id, 403);
+
             return;
         }
 

@@ -21,5 +21,8 @@ return new class extends Migration
         });
     }
 
-    public function down(): void { Schema::dropIfExists('it_automation_rules'); }
+    public function down(): void
+    {
+        Schema::dropIfExists('it_automation_rules');
+    }
 };

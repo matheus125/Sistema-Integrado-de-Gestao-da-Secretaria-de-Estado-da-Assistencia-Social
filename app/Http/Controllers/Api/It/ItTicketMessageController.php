@@ -8,7 +8,6 @@ use App\Models\ItTicket;
 use App\Services\It\ItNotificationService;
 use App\Services\It\WhatsappOutboundService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class ItTicketMessageController extends Controller
 {

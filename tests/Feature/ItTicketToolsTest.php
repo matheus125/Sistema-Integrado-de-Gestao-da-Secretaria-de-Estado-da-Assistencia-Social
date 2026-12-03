@@ -2,18 +2,18 @@
 
 namespace Tests\Feature;
 
-use App\Models\Department;
-use App\Models\ItChecklistTemplate;
-use App\Models\ItTicket;
-use App\Models\ItResponseTemplate;
-use App\Models\ItAutomationRule;
-use App\Models\ItServiceCatalog;
-use App\Models\ItTicketApproval;
 use App\Models\Asset;
-use App\Models\ItPreventiveMaintenance;
+use App\Models\Department;
+use App\Models\ItAutomationRule;
+use App\Models\ItChecklistTemplate;
+use App\Models\ItServiceCatalog;
+use App\Models\ItTicket;
+use App\Models\ItTicketApproval;
+use App\Models\ItTicketCategory;
 use App\Models\SystemSetting;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Database\Seeders\SystemSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -29,13 +29,14 @@ class ItTicketToolsTest extends TestCase
         $user = User::factory()->create(['department_id' => $department->id]);
         $user->assignRole('Gerente Informatica');
         Sanctum::actingAs($user);
+
         return [$user, $department];
     }
 
     public function test_template_is_applied_to_new_ticket_and_required_checklist_blocks_resolution(): void
     {
         [$user, $department] = $this->context();
-        $category = \App\Models\ItTicketCategory::create(['name' => 'Instalacao', 'slug' => 'instalacao-tools', 'active' => true]);
+        $category = ItTicketCategory::create(['name' => 'Instalacao', 'slug' => 'instalacao-tools', 'active' => true]);
         $template = ItChecklistTemplate::create(['category_id' => $category->id, 'type' => 'instalacao', 'name' => 'Instalacao padrao', 'active' => true]);
         $template->items()->create(['label' => 'Validar permissao', 'required' => true, 'sort_order' => 1]);
 
@@ -252,7 +253,7 @@ class ItTicketToolsTest extends TestCase
     public function test_help_desk_settings_are_grouped_and_can_be_updated_idempotently(): void
     {
         $this->seed(RolesAndPermissionsSeeder::class);
-        $this->seed(\Database\Seeders\SystemSettingSeeder::class);
+        $this->seed(SystemSettingSeeder::class);
         $department = Department::create(['name' => 'Administracao', 'slug' => 'administracao-settings']);
         $user = User::factory()->create(['department_id' => $department->id]);
         $user->assignRole('Administrador Geral');

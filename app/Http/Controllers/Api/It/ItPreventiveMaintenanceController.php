@@ -30,8 +30,11 @@ class ItPreventiveMaintenanceController extends Controller
     {
         abort_if($request->user()->cannot('informatica.visualizar'), 403);
         $query = ItPreventiveMaintenance::query()->where('status', 'ativo');
-        if (! $this->hasFullAccess($request)) $query->where('department_id', $request->user()->department_id);
+        if (! $this->hasFullAccess($request)) {
+            $query->where('department_id', $request->user()->department_id);
+        }
         $today = now()->toDateString();
+
         return response()->json([
             'total' => (clone $query)->count(),
             'overdue' => (clone $query)->whereDate('next_maintenance_at', '<', $today)->count(),
@@ -46,6 +49,7 @@ class ItPreventiveMaintenanceController extends Controller
         $data['department_id'] = $this->hasFullAccess($request) ? ($data['department_id'] ?? null) : $request->user()->department_id;
         $data['created_by'] = $request->user()->id;
         $plan = ItPreventiveMaintenance::create($data);
+
         return response()->json($plan->load(['asset:id,asset_number,description', 'department:id,name']), 201);
     }
 
@@ -54,8 +58,11 @@ class ItPreventiveMaintenanceController extends Controller
         abort_if($request->user()->cannot('informatica.editar'), 403);
         $this->authorizeAccess($request, $preventiveMaintenance);
         $data = $this->validatedData($request, true);
-        if (! $this->hasFullAccess($request)) $data['department_id'] = $request->user()->department_id;
+        if (! $this->hasFullAccess($request)) {
+            $data['department_id'] = $request->user()->department_id;
+        }
         $preventiveMaintenance->update($data);
+
         return response()->json($preventiveMaintenance->fresh()->load(['asset:id,asset_number,description', 'department:id,name']));
     }
 
@@ -64,18 +71,21 @@ class ItPreventiveMaintenanceController extends Controller
         abort_if($request->user()->cannot('informatica.editar'), 403);
         $this->authorizeAccess($request, $preventiveMaintenance);
         $data = $request->validate(['completed_at' => ['nullable', 'date']]);
+
         return response()->json($service->complete($preventiveMaintenance, $data['completed_at'] ?? null));
     }
 
     public function generate(Request $request, ItPreventiveMaintenanceService $service): JsonResponse
     {
         abort_if($request->user()->cannot('informatica.editar'), 403);
+
         return response()->json(['generated' => $service->generateDueTickets($request->user())]);
     }
 
     private function validatedData(Request $request, bool $partial = false): array
     {
         $required = $partial ? 'sometimes' : 'required';
+
         return $request->validate([
             'asset_id' => [$required, 'integer', 'exists:assets,id'],
             'department_id' => ['nullable', 'integer', 'exists:departments,id'],

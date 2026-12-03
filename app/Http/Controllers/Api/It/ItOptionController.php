@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Api\It;
 
 use App\Http\Controllers\Controller;
-use App\Models\Department;
 use App\Models\Asset;
-use App\Models\ItTicket;
-use App\Models\ItTicketCategory;
+use App\Models\Department;
 use App\Models\ItRootCause;
 use App\Models\ItSupportTeam;
+use App\Models\ItTicket;
+use App\Models\ItTicketCategory;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

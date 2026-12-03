@@ -3,6 +3,7 @@
 namespace App\Services\It;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class ItMetricsService
@@ -73,6 +74,7 @@ class ItMetricsService
     private function slaCompliance($scope): float
     {
         $resolved = (clone $scope)->whereNotNull('resolved_at')->count();
+
         return $this->percent((clone $scope)->whereNotNull('resolved_at')->whereColumn('resolved_at', '<=', 'sla_due_at')->count(), $resolved);
     }
 
@@ -102,7 +104,7 @@ class ItMetricsService
             return 0.0;
         }
 
-        return round($rows->avg(fn ($row) => \Illuminate\Support\Carbon::parse($row->{$from})->diffInMinutes(\Illuminate\Support\Carbon::parse($row->{$to}))), 1);
+        return round($rows->avg(fn ($row) => Carbon::parse($row->{$from})->diffInMinutes(Carbon::parse($row->{$to}))), 1);
     }
 
     private function averageMinutesQuery($scope, string $to): float

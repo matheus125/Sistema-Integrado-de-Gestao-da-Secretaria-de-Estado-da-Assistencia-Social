@@ -65,9 +65,9 @@ temporário, credenciais fictícias e servidores isolados nas portas 8010/9010.
 
 - Axe não substitui avaliação humana com leitores de tela, ampliação real,
   controle por voz e diferentes tecnologias assistivas.
-- O roteiro depende de Playwright, Chromium e axe-core indicados pelo ambiente.
-  A instalação permanente dessas dependências e a execução em CI permanecem na
-  FIX-027, evitando antecipar atualizações de pacotes.
+- Playwright, Chromium e axe-core foram incorporados permanentemente pela
+  FIX-027. O roteiro específico de acessibilidade continua complementar à suíte
+  E2E e à avaliação humana.
 - Fluxos condicionais não exibidos pelos dados fictícios podem precisar de
   nova varredura quando forem adicionados ou alterados.
 

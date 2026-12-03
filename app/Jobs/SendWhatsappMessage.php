@@ -4,8 +4,8 @@ namespace App\Jobs;
 
 use App\Models\ItTicket;
 use App\Services\It\WhatsappOutboundService;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -21,8 +21,7 @@ class SendWhatsappMessage implements ShouldQueue
         public readonly string $recipient,
         public readonly string $message,
         public readonly string $event = 'manual',
-    ) {
-    }
+    ) {}
 
     public function handle(WhatsappOutboundService $service): void
     {

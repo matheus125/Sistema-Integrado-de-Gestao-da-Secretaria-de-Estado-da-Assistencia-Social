@@ -6,7 +6,10 @@ class ItPriorityCalculator
 {
     public function calculate(?string $impact, ?string $urgency, ?string $fallback = 'media'): string
     {
-        if (! $impact || ! $urgency) return $fallback ?: 'media';
+        if (! $impact || ! $urgency) {
+            return $fallback ?: 'media';
+        }
+
         return match ($impact.':'.$urgency) {
             'alto:alta', 'alto:media', 'medio:alta' => 'urgente',
             'alto:baixa', 'medio:media', 'baixo:alta' => 'alta',

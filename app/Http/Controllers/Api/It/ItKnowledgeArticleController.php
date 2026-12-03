@@ -88,6 +88,7 @@ class ItKnowledgeArticleController extends Controller
     public function fromTicket(Request $request, ItTicket $ticket): JsonResponse
     {
         abort_if($request->user()->cannot('informatica.editar'), 403);
+        abort_unless($request->user()->can('view', $ticket), 403);
 
         $article = ItKnowledgeArticle::create([
             'author_id' => $request->user()->id,

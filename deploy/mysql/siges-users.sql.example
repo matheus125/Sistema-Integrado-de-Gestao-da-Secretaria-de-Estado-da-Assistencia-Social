@@ -1,0 +1,21 @@
+-- Executar como administrador MySQL somente no servidor de produção definido.
+-- `RANDOM PASSWORD` evita gravar credenciais neste arquivo ou no histórico do shell.
+-- Capture cada senha exibida uma única vez e armazene-a no cofre institucional.
+
+CREATE DATABASE IF NOT EXISTS `siges`
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+CREATE USER IF NOT EXISTS 'siges_app'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
+GRANT SELECT, INSERT, UPDATE, DELETE ON `siges`.* TO 'siges_app'@'127.0.0.1';
+
+CREATE USER IF NOT EXISTS 'siges_deploy'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, REFERENCES
+    ON `siges`.* TO 'siges_deploy'@'127.0.0.1';
+
+-- Não conceder GRANT OPTION nem privilégios globais (`*.*`).
+-- A aplicação web deve usar apenas siges_app. Use siges_deploy temporariamente
+-- para `php artisan migrate --force` e remova sua senha do ambiente em seguida.
+
+SHOW GRANTS FOR 'siges_app'@'127.0.0.1';
+SHOW GRANTS FOR 'siges_deploy'@'127.0.0.1';

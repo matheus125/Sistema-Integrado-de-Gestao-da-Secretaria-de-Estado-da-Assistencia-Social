@@ -10,7 +10,5 @@ class ItTicketNotificationCreated
 {
     use Dispatchable, SerializesModels;
 
-    public function __construct(public readonly ItNotificationLog $notification)
-    {
-    }
+    public function __construct(public readonly ItNotificationLog $notification) {}
 }

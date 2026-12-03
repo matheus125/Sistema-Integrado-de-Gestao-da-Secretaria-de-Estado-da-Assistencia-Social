@@ -88,7 +88,7 @@ class ItTicket extends Model
             'started_at' => 'datetime',
             'start_due_at' => 'datetime',
             'resolved_at' => 'datetime',
-        'closed_at' => 'datetime',
+            'closed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'approval_requested_at' => 'datetime',
             'last_requester_reply_at' => 'datetime',

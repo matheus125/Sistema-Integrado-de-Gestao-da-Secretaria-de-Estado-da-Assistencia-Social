@@ -6,14 +6,14 @@ use App\Models\Department;
 use App\Models\ItEscalationRule;
 use App\Models\ItKnowledgeArticle;
 use App\Models\ItNotificationLog;
+use App\Models\ItSupportTeam;
+use App\Models\ItTicket;
+use App\Models\User;
 use App\Models\WhatsappMessageLog;
 use App\Models\WhatsappMessageTemplate;
-use App\Models\ItSupportTeam;
-use App\Models\ItTicketCategory;
-use App\Models\ItTicket;
 use App\Services\It\EscalationService;
-use App\Services\It\WhatsappTicketService;
 use App\Services\It\WhatsappOutboundService;
+use App\Services\It\WhatsappTicketService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -53,9 +53,9 @@ class ItAdvancedOperationsTest extends TestCase
     public function test_escalation_notifies_configured_recipients_once_and_marks_overdue(): void
     {
         $department = Department::create(['name' => 'TI', 'slug' => 'ti-escalacao']);
-        $technician = \App\Models\User::factory()->create(['department_id' => $department->id]);
+        $technician = User::factory()->create(['department_id' => $department->id]);
         $technician->assignRole('Servidor Informatica');
-        $manager = \App\Models\User::factory()->create(['department_id' => $department->id]);
+        $manager = User::factory()->create(['department_id' => $department->id]);
         $manager->assignRole('Gerente Informatica');
 
         $rule = ItEscalationRule::create([
@@ -101,9 +101,9 @@ class ItAdvancedOperationsTest extends TestCase
     public function test_knowledge_article_can_be_published_and_support_team_keeps_member_settings(): void
     {
         $department = Department::create(['name' => 'TI', 'slug' => 'ti-admin']);
-        $manager = \App\Models\User::factory()->create(['department_id' => $department->id]);
+        $manager = User::factory()->create(['department_id' => $department->id]);
         $manager->assignRole('Gerente Informatica');
-        $technician = \App\Models\User::factory()->create(['department_id' => $department->id]);
+        $technician = User::factory()->create(['department_id' => $department->id]);
         $technician->assignRole('Servidor Informatica');
         Sanctum::actingAs($manager);
 
@@ -140,7 +140,7 @@ class ItAdvancedOperationsTest extends TestCase
     public function test_whatsapp_template_renders_variables_and_delivery_status_notifies_once(): void
     {
         $department = Department::create(['name' => 'TI', 'slug' => 'ti-whatsapp-status']);
-        $user = \App\Models\User::factory()->create(['department_id' => $department->id]);
+        $user = User::factory()->create(['department_id' => $department->id]);
         $ticket = ItTicket::create(['department_id' => $department->id, 'opened_by' => $user->id, 'requester_name' => 'Solicitante', 'description' => 'Teste WhatsApp', 'status' => 'aberto', 'source' => 'whatsapp', 'whatsapp_conversation_id' => '5592999990000']);
         $template = WhatsappMessageTemplate::create(['name' => 'Resposta', 'key' => 'resposta_teste', 'body' => 'Ola {{nome}}, chamado #{{ticket_id}}.', 'variables' => ['nome', 'ticket_id'], 'active' => true]);
         $service = app(WhatsappOutboundService::class);
